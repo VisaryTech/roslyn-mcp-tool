@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dotnet clean RoslynMcpTool.sln)",
+      "Bash(dotnet build RoslynMcpTool.sln -c Debug --source https://api.nuget.org/v3/index.json)",
+      "Bash(dotnet test RoslynMcpTool.sln --verbosity normal)",
+      "Bash(python -c \"import json; json.load\\(open\\(r''C:\\\\Users\\\\AndreyKot\\\\AppData\\\\Roaming\\\\Claude\\\\claude_desktop_config.json''\\)\\); print\\(''Valid JSON''\\)\")"
+    ]
+  }
+}
