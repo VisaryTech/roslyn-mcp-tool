@@ -268,7 +268,174 @@ public sealed class NavigationHandler
         };
     }
 
+    public async Task<WorkerResponse> GetTypeHierarchyAsync(WorkerRequest request, CancellationToken ct)
+    {
+        if (string.IsNullOrEmpty(request.TypeName))
+            return WorkerResponse.Fail("typeName is required");
+
+        var solution = _workspace.CurrentSolution;
+        if (solution == null)
+            return WorkerResponse.Fail("No solution loaded");
+
+        var typeSymbol = await FindTypeAsync(request.TypeName, ct);
+        if (typeSymbol == null)
+            return WorkerResponse.Fail($"Type '{request.TypeName}' not found");
+
+        var symbols = new List<Contracts.Models.SymbolInfo>();
+
+        // Ancestors (базовые типы — снизу вверх, потом reverse)
+        var ancestors = new List<Contracts.Models.SymbolInfo>();
+        var current = typeSymbol.BaseType;
+        while (current != null && current.SpecialType != SpecialType.System_Object)
+        {
+            var loc = current.Locations.FirstOrDefault(l => l.IsInSource);
+            var span = loc?.GetLineSpan();
+            ancestors.Add(new Contracts.Models.SymbolInfo
+            {
+                Name = current.Name,
+                FullName = current.ToDisplayString(),
+                Kind = "BaseClass",
+                Accessibility = current.DeclaredAccessibility.ToString(),
+                FilePath = span?.Path,
+                Line = span?.StartLinePosition.Line + 1 ?? 0,
+                ContainingNamespace = current.ContainingNamespace?.ToDisplayString()
+            });
+            current = current.BaseType;
+        }
+        ancestors.Reverse();
+        symbols.AddRange(ancestors);
+
+        // Сам тип
+        {
+            var loc = typeSymbol.Locations.FirstOrDefault(l => l.IsInSource);
+            var span = loc?.GetLineSpan();
+            symbols.Add(new Contracts.Models.SymbolInfo
+            {
+                Name = typeSymbol.Name,
+                FullName = typeSymbol.ToDisplayString(),
+                Kind = "Current",
+                Accessibility = typeSymbol.DeclaredAccessibility.ToString(),
+                FilePath = span?.Path,
+                Line = span?.StartLinePosition.Line + 1 ?? 0,
+                ContainingNamespace = typeSymbol.ContainingNamespace?.ToDisplayString()
+            });
+        }
+
+        // Interfaces
+        foreach (var iface in typeSymbol.AllInterfaces)
+        {
+            var loc = iface.Locations.FirstOrDefault(l => l.IsInSource);
+            var span = loc?.GetLineSpan();
+            symbols.Add(new Contracts.Models.SymbolInfo
+            {
+                Name = iface.Name,
+                FullName = iface.ToDisplayString(),
+                Kind = "Interface",
+                Accessibility = iface.DeclaredAccessibility.ToString(),
+                FilePath = span?.Path,
+                Line = span?.StartLinePosition.Line + 1 ?? 0,
+                ContainingNamespace = iface.ContainingNamespace?.ToDisplayString()
+            });
+        }
+
+        // Derived classes
+        var derived = await SymbolFinder.FindDerivedClassesAsync(
+            typeSymbol, solution, cancellationToken: ct);
+        foreach (var d in derived.Take(request.MaxResults))
+        {
+            var loc = d.Locations.FirstOrDefault(l => l.IsInSource);
+            var span = loc?.GetLineSpan();
+            symbols.Add(new Contracts.Models.SymbolInfo
+            {
+                Name = d.Name,
+                FullName = d.ToDisplayString(),
+                Kind = "DerivedClass",
+                Accessibility = d.DeclaredAccessibility.ToString(),
+                FilePath = span?.Path,
+                Line = span?.StartLinePosition.Line + 1 ?? 0,
+                ContainingNamespace = d.ContainingNamespace?.ToDisplayString()
+            });
+        }
+
+        return new WorkerResponse
+        {
+            Success = true,
+            Symbols = symbols,
+            Text = $"Type hierarchy for '{typeSymbol.Name}': " +
+                   $"{ancestors.Count} ancestors, " +
+                   $"{typeSymbol.AllInterfaces.Length} interfaces, " +
+                   $"{derived.Count()} derived classes"
+        };
+    }
+
+    public async Task<WorkerResponse> GetMethodBodyAsync(WorkerRequest request, CancellationToken ct)
+    {
+        if (string.IsNullOrEmpty(request.TypeName))
+            return WorkerResponse.Fail("typeName is required");
+        if (string.IsNullOrEmpty(request.SymbolName))
+            return WorkerResponse.Fail("symbolName is required (method or property name)");
+
+        var solution = _workspace.CurrentSolution;
+        if (solution == null)
+            return WorkerResponse.Fail("No solution loaded");
+
+        var typeSymbol = await FindTypeAsync(request.TypeName, ct);
+        if (typeSymbol == null)
+            return WorkerResponse.Fail($"Type '{request.TypeName}' not found");
+
+        var members = typeSymbol.GetMembers(request.SymbolName);
+        if (members.IsEmpty)
+            return WorkerResponse.Fail(
+                $"Member '{request.SymbolName}' not found in type '{request.TypeName}'");
+
+        var results = new List<string>();
+        foreach (var member in members)
+        {
+            var syntaxRef = member.DeclaringSyntaxReferences.FirstOrDefault();
+            if (syntaxRef == null) continue;
+
+            var node = await syntaxRef.GetSyntaxAsync(ct);
+            var loc = member.Locations.FirstOrDefault(l => l.IsInSource);
+            var span = loc?.GetLineSpan();
+
+            results.Add($"// {member.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)}");
+            results.Add($"// File: {span?.Path}:{span?.StartLinePosition.Line + 1}");
+            results.Add(node.ToFullString().Trim());
+        }
+
+        if (results.Count == 0)
+            return WorkerResponse.Fail($"No source code found for '{request.SymbolName}'");
+
+        return new WorkerResponse
+        {
+            Success = true,
+            Text = string.Join("\n\n", results)
+        };
+    }
+
     // --- Вспомогательные ---
+
+    private async Task<INamedTypeSymbol?> FindTypeAsync(string typeName, CancellationToken ct)
+    {
+        var solution = _workspace.CurrentSolution;
+        if (solution == null) return null;
+
+        foreach (var project in solution.Projects)
+        {
+            var compilation = await _workspace.GetCompilationAsync(project, ct);
+            if (compilation == null) continue;
+
+            var type = compilation.GetTypeByMetadataName(typeName);
+            if (type != null) return type;
+
+            var candidates = compilation.GetSymbolsWithName(
+                typeName, SymbolFilter.Type).OfType<INamedTypeSymbol>();
+            var found = candidates.FirstOrDefault();
+            if (found != null) return found;
+        }
+
+        return null;
+    }
 
     private async Task<ISymbol?> FindSymbolAsync(WorkerRequest request, CancellationToken ct)
     {

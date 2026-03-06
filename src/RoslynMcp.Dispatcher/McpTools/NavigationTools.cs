@@ -168,4 +168,66 @@ public sealed class NavigationTools
         if (!response.Success) return $"ERROR: {response.Error}";
         return response.Text ?? "No implementations found";
     }
+
+    [McpServerTool(Name = ToolNames.GetTypeHierarchy)]
+    [Description("Show the inheritance hierarchy of a type: base classes, interfaces, and derived classes.")]
+    public async Task<string> GetTypeHierarchy(
+        [Description("Path to .sln or .csproj")] string solutionPath,
+        [Description("Full type name, e.g. MyApp.Services.OrderService")] string typeName,
+        CancellationToken ct = default)
+    {
+        var request = new WorkerRequest
+        {
+            Command = WorkerCommands.GetTypeHierarchy,
+            SolutionOrProjectPath = solutionPath,
+            TypeName = typeName
+        };
+
+        var response = await _workerManager.SendCommandAsync(request, solutionPath, ct);
+        if (!response.Success) return $"ERROR: {response.Error}";
+
+        if (response.Symbols == null || response.Symbols.Count == 0)
+            return $"No hierarchy found for '{typeName}'";
+
+        var lines = new List<string> { $"{response.Text}\n" };
+        var indent = 0;
+
+        foreach (var s in response.Symbols)
+        {
+            var prefix = s.Kind switch
+            {
+                "BaseClass" => new string(' ', indent++ * 2) + "^ ",
+                "Current" => new string(' ', indent * 2) + "* ",
+                "Interface" => "  [I] ",
+                "DerivedClass" => new string(' ', (indent + 1) * 2) + "v ",
+                _ => "  "
+            };
+            var file = s.FilePath != null ? $" ({Path.GetFileName(s.FilePath)}:{s.Line})" : "";
+            lines.Add($"{prefix}{s.FullName}{file}");
+        }
+
+        return string.Join("\n", lines);
+    }
+
+    [McpServerTool(Name = ToolNames.GetMethodBody)]
+    [Description("Get the source code body of a specific method or property (not the whole file).")]
+    public async Task<string> GetMethodBody(
+        [Description("Path to .sln or .csproj")] string solutionPath,
+        [Description("Full type name, e.g. MyApp.Services.OrderService")] string typeName,
+        [Description("Method or property name, e.g. ConfigureExternalAuthentication")] string symbolName,
+        CancellationToken ct = default)
+    {
+        var request = new WorkerRequest
+        {
+            Command = WorkerCommands.GetMethodBody,
+            SolutionOrProjectPath = solutionPath,
+            TypeName = typeName,
+            SymbolName = symbolName
+        };
+
+        var response = await _workerManager.SendCommandAsync(request, solutionPath, ct);
+        if (!response.Success) return $"ERROR: {response.Error}";
+
+        return response.Text ?? "No source code found";
+    }
 }

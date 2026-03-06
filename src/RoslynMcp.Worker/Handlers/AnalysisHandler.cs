@@ -108,6 +108,70 @@ public sealed class AnalysisHandler
         };
     }
 
+    public async Task<WorkerResponse> BatchValidateAsync(WorkerRequest request, CancellationToken ct)
+    {
+        if (request.FilePaths == null || request.FilePaths.Count == 0)
+            return WorkerResponse.Fail("filePaths is required (list of .cs file paths)");
+
+        var solution = _workspace.CurrentSolution;
+        if (solution == null)
+            return WorkerResponse.Fail("No solution loaded. Call LoadSolution first.");
+
+        var diagnostics = new List<DiagnosticInfo>();
+        var validatedCount = 0;
+
+        foreach (var filePath in request.FilePaths)
+        {
+            var document = _workspace.FindDocument(filePath);
+            if (document == null)
+            {
+                diagnostics.Add(new DiagnosticInfo
+                {
+                    Id = "RMCP001",
+                    Message = $"File not found in loaded solution: {filePath}",
+                    Severity = "Error",
+                    FilePath = filePath,
+                    Line = 0, Column = 0
+                });
+                continue;
+            }
+
+            var semanticModel = await _workspace.GetSemanticModelAsync(document, ct);
+            if (semanticModel == null) continue;
+
+            var fileDiags = semanticModel.GetDiagnostics(cancellationToken: ct)
+                .Where(d => d.Severity >= DiagnosticSeverity.Warning)
+                .Take(request.MaxResults);
+
+            foreach (var d in fileDiags)
+            {
+                var span = d.Location.GetLineSpan();
+                diagnostics.Add(new DiagnosticInfo
+                {
+                    Id = d.Id,
+                    Message = d.GetMessage(),
+                    Severity = d.Severity.ToString(),
+                    FilePath = span.Path ?? filePath,
+                    Line = span.StartLinePosition.Line + 1,
+                    Column = span.StartLinePosition.Character + 1,
+                    EndLine = span.EndLinePosition.Line + 1,
+                    EndColumn = span.EndLinePosition.Character + 1
+                });
+            }
+
+            validatedCount++;
+        }
+
+        return new WorkerResponse
+        {
+            Success = true,
+            Diagnostics = diagnostics,
+            Text = diagnostics.Count == 0
+                ? $"All {validatedCount} files are valid — no errors or warnings"
+                : $"Found {diagnostics.Count} issues in {validatedCount} files"
+        };
+    }
+
     private static DiagnosticSeverity? ParseSeverity(string? severity)
     {
         return severity?.ToLowerInvariant() switch

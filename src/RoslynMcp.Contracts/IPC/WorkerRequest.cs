@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
 namespace RoslynMcp.Contracts.IPC;
@@ -74,4 +75,8 @@ public sealed class WorkerRequest
     /// <summary>Включать ли исходный код в ответ.</summary>
     [JsonPropertyName("includeSource")]
     public bool IncludeSource { get; set; } = false;
+
+    /// <summary>Список путей к файлам (для batch-операций).</summary>
+    [JsonPropertyName("filePaths")]
+    public List<string>? FilePaths { get; set; }
 }

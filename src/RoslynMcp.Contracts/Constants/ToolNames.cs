@@ -20,4 +20,12 @@ public static class ToolNames
     public const string TransferCode = "roslyn_transfer_code";
     public const string DowngradeSyntax = "roslyn_downgrade_syntax";
     public const string CompareAPIs = "roslyn_compare_apis";
+
+    // --- Новые инструменты ---
+    public const string CompareTypes = "roslyn_compare_types";
+    public const string GetTypeHierarchy = "roslyn_get_type_hierarchy";
+    public const string GetMethodBody = "roslyn_get_method_body";
+    public const string DiffFiles = "roslyn_diff_files";
+    public const string SuggestNugetCompatibility = "roslyn_suggest_nuget_compatibility";
+    public const string BatchValidate = "roslyn_batch_validate";
 }

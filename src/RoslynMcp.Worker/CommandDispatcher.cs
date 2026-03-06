@@ -43,6 +43,7 @@ public sealed class CommandDispatcher : IDisposable
             // Анализ
             WorkerCommands.GetDiagnostics => await _analysisHandler.GetDiagnosticsAsync(request, ct),
             WorkerCommands.ValidateFile => await _analysisHandler.ValidateFileAsync(request, ct),
+            WorkerCommands.BatchValidate => await _analysisHandler.BatchValidateAsync(request, ct),
 
             // Навигация
             WorkerCommands.FindReferences => await _navigationHandler.FindReferencesAsync(request, ct),
@@ -50,6 +51,8 @@ public sealed class CommandDispatcher : IDisposable
             WorkerCommands.GetMembers => await _navigationHandler.GetMembersAsync(request, ct),
             WorkerCommands.SearchSymbols => await _navigationHandler.SearchSymbolsAsync(request, ct),
             WorkerCommands.FindImplementations => await _navigationHandler.FindImplementationsAsync(request, ct),
+            WorkerCommands.GetTypeHierarchy => await _navigationHandler.GetTypeHierarchyAsync(request, ct),
+            WorkerCommands.GetMethodBody => await _navigationHandler.GetMethodBodyAsync(request, ct),
 
             // Рефакторинг
             WorkerCommands.Rename => await _refactoringHandler.RenameAsync(request, ct),

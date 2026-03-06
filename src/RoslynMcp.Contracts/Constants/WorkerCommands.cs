@@ -37,4 +37,9 @@ public static class WorkerCommands
     public const string CheckCompatibility = "check_compatibility";
     public const string DowngradeSyntax = "downgrade_syntax";
     public const string ValidateCode = "validate_code";
+
+    // --- Новые команды ---
+    public const string GetTypeHierarchy = "get_type_hierarchy";
+    public const string GetMethodBody = "get_method_body";
+    public const string BatchValidate = "batch_validate";
 }

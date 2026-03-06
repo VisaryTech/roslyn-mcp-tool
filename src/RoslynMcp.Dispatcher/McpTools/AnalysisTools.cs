@@ -87,4 +87,47 @@ public sealed class AnalysisTools
 
         return string.Join("\n", lines);
     }
+
+    [McpServerTool(Name = ToolNames.BatchValidate)]
+    [Description("Validate multiple .cs files in one call. Returns errors and warnings for each file. " +
+                 "Solution must be loaded first.")]
+    public async Task<string> BatchValidate(
+        [Description("Path to .sln or .csproj (loaded earlier)")] string solutionPath,
+        [Description("Array of .cs file paths to validate")] string[] filePaths,
+        CancellationToken ct = default)
+    {
+        var request = new WorkerRequest
+        {
+            Command = WorkerCommands.BatchValidate,
+            SolutionOrProjectPath = solutionPath,
+            FilePaths = filePaths.ToList()
+        };
+
+        var response = await _workerManager.SendCommandAsync(request, solutionPath, ct);
+
+        if (!response.Success)
+            return $"ERROR: {response.Error}";
+
+        if (response.Diagnostics == null || response.Diagnostics.Count == 0)
+            return response.Text ?? "All files valid";
+
+        // Группировка по файлам
+        var grouped = response.Diagnostics
+            .GroupBy(d => d.FilePath ?? "unknown")
+            .OrderBy(g => g.Key);
+
+        var lines = new List<string> { $"{response.Text}\n" };
+        foreach (var group in grouped)
+        {
+            lines.Add($"## {Path.GetFileName(group.Key)}");
+            foreach (var d in group)
+            {
+                var icon = d.Severity == "Error" ? "[ERROR]" : "[WARN]";
+                lines.Add($"  {icon} {d.Id} Line {d.Line}: {d.Message}");
+            }
+            lines.Add("");
+        }
+
+        return string.Join("\n", lines);
+    }
 }
