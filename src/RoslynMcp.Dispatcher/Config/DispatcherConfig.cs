@@ -31,14 +31,14 @@ public sealed class DispatcherConfig
         if (!string.IsNullOrEmpty(WorkerDllPath) && File.Exists(WorkerDllPath))
             return;
 
-        // Worker собран рядом: ../RoslynMcp.Worker/bin/Debug/net8.0/RoslynMcp.Worker.dll
+        // Worker собран рядом: ../RoslynMcp.Worker/bin/Debug/net9.0/RoslynMcp.Worker.dll
         var dispatcherDir = AppContext.BaseDirectory;
         var candidates = new[]
         {
             Path.Combine(dispatcherDir, "..", "..", "..", "..",
-                "RoslynMcp.Worker", "bin", "Debug", "net8.0", "RoslynMcp.Worker.dll"),
+                "RoslynMcp.Worker", "bin", "Debug", "net9.0", "RoslynMcp.Worker.dll"),
             Path.Combine(dispatcherDir, "..", "..", "..", "..",
-                "RoslynMcp.Worker", "bin", "Release", "net8.0", "RoslynMcp.Worker.dll"),
+                "RoslynMcp.Worker", "bin", "Release", "net9.0", "RoslynMcp.Worker.dll"),
             Path.Combine(dispatcherDir, "RoslynMcp.Worker.dll"),
         };
 

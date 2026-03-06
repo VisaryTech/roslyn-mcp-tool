@@ -183,6 +183,7 @@ public sealed class MigrationHandler
             "net7.0" => LanguageVersion.CSharp11,
             "net8.0" => LanguageVersion.CSharp12,
             "net9.0" => LanguageVersion.CSharp13,
+            "net10.0" => LanguageVersion.CSharp13, // C# 14 when available
             _ => LanguageVersion.CSharp8
         };
     }

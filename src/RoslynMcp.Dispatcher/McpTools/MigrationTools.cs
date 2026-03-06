@@ -242,6 +242,7 @@ public sealed class MigrationTools
             "net7.0" => "CSharp11",
             "net8.0" => "CSharp12",
             "net9.0" => "CSharp13",
+            "net10.0" => "CSharp13", // C# 14 when available
             _ => "CSharp8"
         };
     }

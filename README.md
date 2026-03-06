@@ -2,7 +2,7 @@
 
 MCP-сервер для AI-ассистентов (Claude Code, Claude Desktop, Codex), предоставляющий полный доступ к возможностям Microsoft Roslyn: анализ, навигация, рефакторинг и миграция .NET проектов.
 
-Ключевая особенность — **одновременная работа с проектами разных версий .NET** (от .NET Core 2.2 до .NET 9) через мультипроцессную архитектуру с изоляцией SDK.
+Ключевая особенность — **одновременная работа с проектами разных версий .NET** (от .NET Core 2.2 до .NET 10) через мультипроцессную архитектуру с изоляцией SDK.
 
 ## Возможности
 
@@ -49,8 +49,8 @@ MCP-сервер для AI-ассистентов (Claude Code, Claude Desktop, 
                           +--------------+---------------+
                           |              |               |
                        Worker         Worker          Worker
-                       SDK 9          SDK 3.1         SDK 8
-                      (net8.0)       (net8.0)        (net8.0)
+                       SDK 9          SDK 3.1         SDK 10
+                      (net9.0)       (net9.0)        (net9.0)
                           |              |               |
                       MSBuild        MSBuild          MSBuild
                       Roslyn         Roslyn           Roslyn
@@ -90,7 +90,7 @@ RoslynMcpTool.sln
 │   │       ├── WorkerCommands.cs     # 20 команд Worker'а
 │   │       └── ToolNames.cs          # 15 имён MCP-инструментов
 │   │
-│   ├── RoslynMcp.Worker/             # net8.0, Exe
+│   ├── RoslynMcp.Worker/             # net9.0, Exe
 │   │   ├── Program.cs               # Точка входа, парсинг аргументов
 │   │   ├── SdkBootstrapper.cs        # MSBuildLocator initialization
 │   │   ├── WorkerHost.cs            # Named Pipe сервер, message loop
@@ -197,8 +197,7 @@ Dispatcher: roslyn_transfer_code
 ### Предварительные требования
 
 - **Windows 10/11** (Named Pipes — Windows API)
-- **.NET SDK 9.0+** — для сборки Dispatcher
-- **.NET SDK 8.0+** — для сборки Worker (рекомендуется, т.к. Worker таргетит net8.0)
+- **.NET SDK 9.0+** — для сборки Dispatcher и Worker
 - **Git** — для клонирования репозитория
 
 Дополнительные SDK (для анализа проектов на этих версиях):
@@ -232,7 +231,7 @@ dotnet test
 
 После сборки появятся:
 - `src/RoslynMcp.Dispatcher/bin/Debug/net9.0/RoslynMcp.Dispatcher.dll`
-- `src/RoslynMcp.Worker/bin/Debug/net8.0/RoslynMcp.Worker.dll`
+- `src/RoslynMcp.Worker/bin/Debug/net9.0/RoslynMcp.Worker.dll`
 
 ### Шаг 3. Проверка работоспособности
 
@@ -418,6 +417,51 @@ Codex CLI поддерживает MCP-серверы через конфигу�
 | `roslyn_transfer_code` | Перенос типа с адаптацией синтаксиса |
 | `roslyn_downgrade_syntax` | Понижение версии синтаксиса C# |
 
+## Как Claude использует MCP-инструменты
+
+Явно просить Claude использовать Roslyn MCP **не нужно**. Claude автоматически вызывает MCP-инструменты, когда считает их релевантными запросу. Решение принимается на основе описаний инструментов (атрибутов `[Description(...)]` в `McpTools/*.cs`).
+
+### Когда Claude будет использовать Roslyn MCP
+
+Claude видит список из 14 инструментов с их описаниями и вызовет их, если запрос семантически совпадает.
+
+**Прямые попадания** — сработает почти наверняка:
+- "Загрузи solution vis-9-api и покажи проекты"
+- "Найди все использования класса OrderService"
+- "Какие ошибки компиляции в проекте?"
+- "Переименуй метод GetData в FetchData"
+- "Покажи все члены класса UserController"
+- "Проанализируй совместимость при переносе из net9 в netcoreapp3.1"
+
+**Косвенные попадания** — скорее всего сработает:
+- "Что реализует этот интерфейс?" -> `roslyn_find_implementations`
+- "Где определён этот тип?" -> `roslyn_go_to_definition`
+- "Проект компилируется?" -> `roslyn_get_diagnostics`
+
+### Когда Claude не будет использовать Roslyn MCP
+
+- **Чтение/редактирование файлов** — Claude использует встроенные инструменты (`Read`, `Edit`), а не Roslyn. Для простого "покажи файл Program.cs" MCP не нужен.
+- **Вопросы общего характера** — "что такое dependency injection?" не триггерит MCP.
+- **Если Solution не загружен** — большинство инструментов требуют предварительного вызова `roslyn_load_solution`. Claude может не догадаться сделать это первым шагом.
+
+### Как повысить вероятность использования
+
+Единственное, на что стоит обратить внимание — **первая загрузка**. Claude не знает, какой Solution открыть, пока вы не скажете. После загрузки всё работает автоматически.
+
+Хорошая практика — начать сессию с:
+
+```
+Загрузи solution E:\Repos\yanao\vis-9-api\vis-api.sln
+```
+
+После этого запросы вроде "найди ошибки", "покажи ссылки на OrderService" будут автоматически вызывать MCP-инструменты без каких-либо подсказок.
+
+### Как убедиться, что MCP подключен
+
+В Claude Desktop после перезапуска вы увидите иконку MCP (молоток) рядом с полем ввода. Нажав на неё, можно увидеть список доступных инструментов от `roslyn-mcp`.
+
+В Claude Code выполните команду `/mcp` — должен отобразиться сервер `roslyn-mcp` со списком инструментов.
+
 ## Переменные окружения
 
 | Переменная | По умолчанию | Описание |
@@ -431,7 +475,7 @@ Codex CLI поддерживает MCP-серверы через конфигу�
 | Проблема | Решение |
 |---|---|
 | Claude не видит MCP-сервер | Проверьте JSON-синтаксис конфигурации, перезапустите клиент |
-| Worker не запускается | Проверьте путь к Worker DLL: `ls src/RoslynMcp.Worker/bin/Debug/net8.0/` |
+| Worker не запускается | Проверьте путь к Worker DLL: `ls src/RoslynMcp.Worker/bin/Debug/net9.0/` |
 | MSBuild не находит SDK | Проверьте `dotnet --list-sdks` и переменную `DOTNET_ROOT` |
 | Timeout при LoadSolution | Увеличьте `ROSLYN_MCP_WORKER_TIMEOUT` до `180000` (3 мин) |
 | `Connection closed` | Запустите Dispatcher вручную через `test-dispatcher.cmd` и смотрите логи |
@@ -446,7 +490,7 @@ Codex CLI поддерживает MCP-серверы через конфигу�
 ## Технический стек
 
 - **C# / .NET 9.0** — Dispatcher
-- **C# / .NET 8.0** — Worker
+- **C# / .NET 9.0** — Worker
 - **.NET Standard 2.0** — Contracts (максимальная совместимость)
 - **Microsoft.CodeAnalysis (Roslyn) 4.12.0** — анализ кода, SemanticModel, SyntaxRewriter
 - **Microsoft.Build.Locator 1.7.8** — привязка к конкретному SDK

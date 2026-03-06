@@ -112,7 +112,7 @@ public sealed class WorkerProcessManager : IAsyncDisposable
             var tfms = _resolver.ResolveSolutionTfms(projectOrSolutionPath);
             tfm = tfms.Values
                 .OrderByDescending(t => SdkVersionResolver.TfmToSdkMajor(t))
-                .FirstOrDefault() ?? "net8.0";
+                .FirstOrDefault() ?? "net9.0";
         }
         else
         {

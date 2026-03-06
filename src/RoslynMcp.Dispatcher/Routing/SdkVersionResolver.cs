@@ -42,11 +42,11 @@ public sealed class SdkVersionResolver
             if (!string.IsNullOrEmpty(multiTfm))
                 return multiTfm.Split(';')[0].Trim();
 
-            return "net8.0"; // fallback
+            return "net9.0"; // fallback
         }
         catch
         {
-            return "net8.0";
+            return "net9.0";
         }
     }
 
@@ -93,7 +93,7 @@ public sealed class SdkVersionResolver
             "net10.0" or "net10.0-windows" => "10",
             _ when tfm.StartsWith("netcoreapp") => tfm.Replace("netcoreapp", "").Split('.')[0],
             _ when tfm.StartsWith("net") => tfm.Replace("net", "").Split('.')[0],
-            _ => "8" // fallback
+            _ => "9" // fallback
         };
     }
 

@@ -38,6 +38,8 @@ public class SdkVersionResolverTests
     [InlineData("net9.0", "9")]
     [InlineData("netcoreapp2.2", "2")]
     [InlineData("net7.0-windows", "7")]
+    [InlineData("net10.0", "10")]
+    [InlineData("net10.0-windows", "10")]
     public void TfmToSdkMajor_CorrectMapping(string tfm, string expected)
     {
         Assert.Equal(expected, SdkVersionResolver.TfmToSdkMajor(tfm));
@@ -62,5 +64,32 @@ public class SdkVersionResolverTests
         // SDK 3.1 may or may not be installed
         if (path != null)
             Assert.True(Directory.Exists(path));
+    }
+
+    [Fact]
+    public void FindSdkPath_Sdk10_Exists()
+    {
+        var path = _resolver.FindSdkPath("10");
+        _output.WriteLine($"SDK 10 path: {path ?? "NOT FOUND"}");
+
+        if (path != null)
+            Assert.True(Directory.Exists(path));
+    }
+
+    [Fact]
+    public void DiscoversSdks_IncludesSdk10()
+    {
+        var sdks = _resolver.GetInstalledSdks();
+        var sdk10 = sdks.FirstOrDefault(s => s.Major == "10");
+
+        if (sdk10 != null)
+        {
+            _output.WriteLine($"SDK 10: {sdk10.Version} at {sdk10.Path}");
+            Assert.True(Directory.Exists(sdk10.Path));
+        }
+        else
+        {
+            _output.WriteLine("SDK 10 not installed — skipping");
+        }
     }
 }

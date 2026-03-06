@@ -19,7 +19,7 @@ public class WorkerIntegrationTests : IAsyncLifetime
     private readonly string _pipeName = $"test-worker-{Guid.NewGuid():N}";
 
     private const string WorkerDllRelativePath =
-        @"..\..\..\..\..\src\RoslynMcp.Worker\bin\Debug\net8.0\RoslynMcp.Worker.dll";
+        @"..\..\..\..\..\src\RoslynMcp.Worker\bin\Debug\net9.0\RoslynMcp.Worker.dll";
     private const string DotnetSdkPath = @"C:\Program Files\dotnet\sdk";
 
     public WorkerIntegrationTests(ITestOutputHelper output)
