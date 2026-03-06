@@ -10,6 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\RoslynMcp.Contracts\RoslynMcp.Contracts.csproj" />
     <ProjectReference Include="..\..\src\RoslynMcp.Dispatcher\RoslynMcp.Dispatcher.csproj" />
+    <ProjectReference Include="..\..\src\RoslynMcp.Worker\RoslynMcp.Worker.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
