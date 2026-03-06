@@ -1,0 +1,23 @@
+namespace RoslynMcp.Contracts.Constants;
+
+/// <summary>
+/// Имена MCP-инструментов, видимых Claude Desktop.
+/// </summary>
+public static class ToolNames
+{
+    public const string LoadSolution = "roslyn_load_solution";
+    public const string ListProjects = "roslyn_list_projects";
+    public const string GetSdkStatus = "roslyn_sdk_status";
+    public const string GetDiagnostics = "roslyn_get_diagnostics";
+    public const string ValidateFile = "roslyn_validate_file";
+    public const string FindReferences = "roslyn_find_references";
+    public const string GoToDefinition = "roslyn_go_to_definition";
+    public const string FindImplementations = "roslyn_find_implementations";
+    public const string GetMembers = "roslyn_get_members";
+    public const string SearchSymbols = "roslyn_search_symbols";
+    public const string Rename = "roslyn_rename";
+    public const string AnalyzePortability = "roslyn_analyze_portability";
+    public const string TransferCode = "roslyn_transfer_code";
+    public const string DowngradeSyntax = "roslyn_downgrade_syntax";
+    public const string CompareAPIs = "roslyn_compare_apis";
+}
