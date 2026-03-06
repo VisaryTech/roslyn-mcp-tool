@@ -62,6 +62,11 @@ public sealed class WorkerProxy : IAsyncDisposable
             Path.Combine(_sdkPath, "Sdks");
         _process.StartInfo.Environment["MSBuildEnableWorkloadResolver"] = "false";
 
+        // DOTNET_ROOT нужен для SDK 3.1 — без него не находятся runtime packs
+        var dotnetRoot = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+            ?? Path.GetFullPath(Path.Combine(_sdkPath, "..", ".."));
+        _process.StartInfo.Environment["DOTNET_ROOT"] = dotnetRoot;
+
         _process.ErrorDataReceived += (_, e) =>
         {
             if (e.Data != null)

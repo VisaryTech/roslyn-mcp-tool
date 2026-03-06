@@ -13,8 +13,8 @@ public sealed class DispatcherConfig
     /// <summary>Таймаут подключения к Worker (мс).</summary>
     public int WorkerConnectTimeoutMs { get; set; } = 15_000;
 
-    /// <summary>Таймаут выполнения команды Worker'ом (мс).</summary>
-    public int WorkerCommandTimeoutMs { get; set; } = 120_000;
+    /// <summary>Таймаут выполнения команды Worker'ом (мс). 5 минут для больших solution (200+ проектов).</summary>
+    public int WorkerCommandTimeoutMs { get; set; } = 300_000;
 
     /// <summary>Авто-остановка idle Worker через N минут.</summary>
     public int WorkerIdleTimeoutMinutes { get; set; } = 30;

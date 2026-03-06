@@ -21,7 +21,7 @@ public sealed class SolutionTools
     [McpServerTool(Name = ToolNames.LoadSolution)]
     [Description("Load a .NET solution (.sln) or project (.csproj) for Roslyn analysis. " +
                  "Automatically detects TargetFramework and starts Worker with the right SDK. " +
-                 "Supports .NET Core 2.2, 3.1, 5, 7, 8, 9.")]
+                 "Supports .NET Core 2.2, 3.1, 5, 7, 8, 9, 10.")]
     public async Task<string> LoadSolution(
         [Description("Full path to .sln or .csproj file")] string path,
         CancellationToken ct = default)

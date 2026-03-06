@@ -108,10 +108,16 @@ public sealed class WorkerProcessManager : IAsyncDisposable
         string tfm;
         if (projectOrSolutionPath.EndsWith(".sln", StringComparison.OrdinalIgnoreCase))
         {
-            // Для solution — используем SDK самого нового проекта
+            // Для solution — используем SDK самого нового runtime-проекта
+            // Отфильтровываем netstandard/netframework (они не привязаны к конкретному SDK)
             var tfms = _resolver.ResolveSolutionTfms(projectOrSolutionPath);
             tfm = tfms.Values
-                .OrderByDescending(t => SdkVersionResolver.TfmToSdkMajor(t))
+                .Where(SdkVersionResolver.IsRuntimeTfm)
+                .OrderByDescending(t =>
+                {
+                    var major = SdkVersionResolver.TfmToSdkMajor(t);
+                    return int.TryParse(major, out var num) ? num : 0;
+                })
                 .FirstOrDefault() ?? "net9.0";
         }
         else

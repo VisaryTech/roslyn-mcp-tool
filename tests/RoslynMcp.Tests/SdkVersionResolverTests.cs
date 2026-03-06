@@ -40,9 +40,23 @@ public class SdkVersionResolverTests
     [InlineData("net7.0-windows", "7")]
     [InlineData("net10.0", "10")]
     [InlineData("net10.0-windows", "10")]
+    [InlineData("netstandard2.0", "netstandard")]
+    [InlineData("netstandard2.1", "netstandard")]
     public void TfmToSdkMajor_CorrectMapping(string tfm, string expected)
     {
         Assert.Equal(expected, SdkVersionResolver.TfmToSdkMajor(tfm));
+    }
+
+    [Theory]
+    [InlineData("netcoreapp3.1", true)]
+    [InlineData("net9.0", true)]
+    [InlineData("net5.0-windows", true)]
+    [InlineData("netstandard2.0", false)]
+    [InlineData("netstandard2.1", false)]
+    [InlineData("netframework4.8", false)]
+    public void IsRuntimeTfm_CorrectFiltering(string tfm, bool expected)
+    {
+        Assert.Equal(expected, SdkVersionResolver.IsRuntimeTfm(tfm));
     }
 
     [Fact]

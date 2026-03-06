@@ -91,10 +91,21 @@ public sealed class SdkVersionResolver
             "net8.0" or "net8.0-windows" => "8",
             "net9.0" or "net9.0-windows" => "9",
             "net10.0" or "net10.0-windows" => "10",
+            // netstandard — библиотечный TFM, не привязан к конкретному SDK
+            // Возвращаем специальный маркер, который должен быть отфильтрован при выборе SDK
+            _ when tfm.StartsWith("netstandard") => "netstandard",
             _ when tfm.StartsWith("netcoreapp") => tfm.Replace("netcoreapp", "").Split('.')[0],
-            _ when tfm.StartsWith("net") => tfm.Replace("net", "").Split('.')[0],
+            _ when tfm.StartsWith("net") && !tfm.StartsWith("netstandard") =>
+                tfm.Replace("net", "").Split('.')[0],
             _ => "9" // fallback
         };
+    }
+
+    /// <summary>Является ли TFM реальным runtime-таргетом (не netstandard).</summary>
+    public static bool IsRuntimeTfm(string tfm)
+    {
+        var lower = tfm.ToLowerInvariant();
+        return !lower.StartsWith("netstandard") && !lower.StartsWith("netframework");
     }
 
     /// <summary>Найти конкретный путь к SDK для major-версии.</summary>
