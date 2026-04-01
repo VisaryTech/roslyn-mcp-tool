@@ -497,7 +497,3 @@ Claude видит список из 14 инструментов с их опис
 - **ModelContextProtocol 1.0.0** — MCP SDK для .NET
 - **Named Pipes** — IPC между Dispatcher и Worker
 - **xUnit 2.9.3** — тестирование
-
-## Лицензия
-
-MIT
